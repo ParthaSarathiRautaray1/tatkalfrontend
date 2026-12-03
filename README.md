@@ -1,36 +1,46 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TatkalSim frontend
 
-## Getting Started
+Next.js + React + Tailwind frontend for the TatkalSim Laravel backend (`D:\tatkalsim`).
+It talks to the backend **only through its API**.
 
-First, run the development server:
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# terminal 1: backend
+cd D:\tatkalsim
+php artisan serve            # http://127.0.0.1:8000
+
+# terminal 2: frontend
+cd D:\tatkalfrontend
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## How the frontend reaches the backend
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+The browser calls `/api/...` on port 3000. `next.config.ts` has a **rewrite** that forwards
+it to Laravel at `BACKEND_URL` (set in `.env.local`). No CORS setup is needed.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Pages (file-based routing)
 
-## Learn More
+| URL      | File                   | What it does                                                    |
+|----------|------------------------|-----------------------------------------------------------------|
+| `/`      | `app/page.tsx`         | Roadmap progress of the backend + list of endpoints             |
+| `/login` | `app/login/page.tsx`   | Save a Sanctum token / test user number, check `GET /api/user`  |
+| `/book`  | `app/book/page.tsx`    | Countdown to 10:00 + booking form → `POST /api/bookings`        |
+| `/rush`  | `app/rush/page.tsx`    | Fire N bookings at once, count berths sold twice                |
 
-To learn more about Next.js, take a look at the following resources:
+## Other folders
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `components/` small reusable pieces: `Navbar`, `Card`, `ResultBox`
+- `lib/api.ts` the one function (`callApi`) that every page uses to call Laravel
+- `lib/progress.ts` which roadmap steps are done. **Update it as the backend grows.**
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Getting a token (until the backend has a login endpoint)
 
-## Deploy on Vercel
+```bash
+cd D:\tatkalsim
+php artisan tinker
+> App\Models\User::find(1)->createToken('dev')->plainTextToken
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Paste the printed token on the `/login` page.
