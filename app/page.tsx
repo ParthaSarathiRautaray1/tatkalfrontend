@@ -2,15 +2,34 @@ import Link from "next/link";
 import Card from "@/components/Card";
 import { CURRENT_STATION, ENDPOINTS, M01_STEPS } from "@/lib/progress";
 
-// Home page ( / ). Shows how far the backend has come on the roadmap.
-// The data lives in lib/progress.ts — edit that file as you finish steps.
+// Home page ( / ): a welcome box, then how far the backend has come on the roadmap.
+// The roadmap data lives in lib/progress.ts — edit that file as you finish steps.
 export default function HomePage() {
   const doneCount = M01_STEPS.filter((step) => step.status === "done").length;
 
   return (
     <div>
-      <h1 className="mb-1 text-3xl font-bold">Backend progress</h1>
-      <p className="mb-6 text-slate-600">
+      {/* ---------- welcome ---------- */}
+      <section className="mb-8 rounded-lg bg-slate-900 p-8 text-white">
+        <h1 className="mb-2 text-4xl font-bold">
+          Tatkal opens at <span className="text-orange-400">10:00:00</span>.
+        </h1>
+        <p className="mb-6 max-w-xl text-slate-300">
+          Thousands of people, a few hundred berths, one second. Log in, pick a train and race for a Tatkal ticket.
+        </p>
+        <div className="flex gap-3">
+          <Link href="/dashboard" className="rounded bg-orange-600 px-5 py-2 font-semibold hover:bg-orange-700">
+            Start booking
+          </Link>
+          <Link href="/register" className="rounded border border-slate-500 px-5 py-2 font-semibold hover:bg-slate-800">
+            Create an account
+          </Link>
+        </div>
+      </section>
+
+      {/* ---------- roadmap progress ---------- */}
+      <h2 className="mb-1 text-2xl font-bold">Backend progress</h2>
+      <p className="mb-4 text-slate-600">
         Current station: <b>{CURRENT_STATION}</b> · {doneCount} of {M01_STEPS.length} steps done
       </p>
 
@@ -41,46 +60,20 @@ export default function HomePage() {
               <th className="py-2">Method</th>
               <th>Path</th>
               <th>Auth</th>
-              <th>Status</th>
               <th>Used on</th>
             </tr>
           </thead>
           <tbody>
             {ENDPOINTS.map((ep) => (
-              <tr key={ep.path} className="border-b last:border-0">
+              <tr key={ep.method + ep.path} className="border-b last:border-0">
                 <td className="py-2 font-mono">{ep.method}</td>
                 <td className="font-mono">{ep.path}</td>
                 <td>{ep.auth}</td>
-                <td>{ep.ready ? "✅ ready" : "⏳ not built"}</td>
-                <td>
-                  <Link href={ep.page} className="text-orange-600 underline">
-                    {ep.page}
-                  </Link>
-                </td>
+                <td className="text-slate-600">{ep.page}</td>
               </tr>
             ))}
           </tbody>
         </table>
-      </Card>
-
-      <Card title="How to start">
-        <ol className="list-decimal space-y-1 pl-5 text-sm">
-          <li>
-            Backend: <code className="font-mono">cd D:\tatkalsim</code> then{" "}
-            <code className="font-mono">php artisan serve</code>
-          </li>
-          <li>
-            Frontend: <code className="font-mono">cd D:\tatkalfrontend</code> then{" "}
-            <code className="font-mono">npm run dev</code> and open http://localhost:3000
-          </li>
-          <li>
-            Go to <Link href="/login" className="text-orange-600 underline">Login</Link> and paste a Sanctum token
-          </li>
-          <li>
-            Book a berth on <Link href="/book" className="text-orange-600 underline">Book Tatkal</Link>, then try the{" "}
-            <Link href="/rush" className="text-orange-600 underline">Mini Rush</Link>
-          </li>
-        </ol>
       </Card>
     </div>
   );

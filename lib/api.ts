@@ -1,50 +1,65 @@
 // Every call to the Laravel backend goes through this file.
-// The URL starts with /api/... and next.config.ts forwards it to Laravel.
+// The URL starts with /api/... and next.config.ts forwards it to Laravel (port 8000).
+
+import { User } from "./types";
 
 const TOKEN_KEY = "tatkal_token";
-const TEST_USER_KEY = "tatkal_test_user";
+const USER_KEY = "tatkal_user";
+const PNRS_KEY = "tatkal_my_pnrs";
 
-// ---------- who am I (saved in the browser) ----------
+// ---------- the logged-in user (saved in the browser's localStorage) ----------
+// Only call these from components that run in the browser (see BrowserOnly pattern in README).
+
+export function saveSession(user: User, token: string) {
+  localStorage.setItem(USER_KEY, JSON.stringify(user));
+  localStorage.setItem(TOKEN_KEY, token);
+}
+
+export function clearSession() {
+  localStorage.removeItem(USER_KEY);
+  localStorage.removeItem(TOKEN_KEY);
+}
+
+export function getUser(): User | null {
+  const saved = localStorage.getItem(USER_KEY);
+  return saved ? JSON.parse(saved) : null;
+}
 
 export function getToken(): string {
   return localStorage.getItem(TOKEN_KEY) || "";
 }
 
-export function getTestUser(): string {
-  return localStorage.getItem(TEST_USER_KEY) || "";
+// ---------- PNRs booked from this browser ----------
+// The backend has no "my bookings" endpoint yet, so we remember them here.
+
+export function getMyPnrs(): string[] {
+  const saved = localStorage.getItem(PNRS_KEY);
+  return saved ? JSON.parse(saved) : [];
 }
 
-export function saveLogin(token: string, testUser: string) {
-  localStorage.setItem(TOKEN_KEY, token.trim());
-  localStorage.setItem(TEST_USER_KEY, testUser.trim());
+export function rememberPnr(pnr: string) {
+  const list = getMyPnrs().filter((p) => p !== pnr);
+  list.unshift(pnr); // newest first
+  localStorage.setItem(PNRS_KEY, JSON.stringify(list));
 }
-
-// ---------- the shape of what Laravel sends back ----------
-
-export type ApiResult = {
-  status: number; // HTTP status code. 0 means the backend could not be reached.
-  ms: number; // how long the request took
-  data: {
-    // success (201) from BookingController@store
-    pnr?: string;
-    status?: string;
-    berths?: string[];
-    // errors
-    error?: string; // our own errors, e.g. 409 "Not enough seats available"
-    message?: string; // Laravel errors, e.g. 401 "Unauthenticated."
-    errors?: Record<string, string[]>; // 422 validation errors, per field
-    // GET /api/time (step 01.6, not built yet)
-    now?: string;
-  };
-};
 
 // ---------- one function for every request ----------
 
-export async function callApi(
-  method: "GET" | "POST",
+export type ApiResult<T> = {
+  ok: boolean; // true for 2xx
+  status: number; // HTTP status code. 0 = the backend could not be reached
+  ms: number; // how long the request took
+  data: T; // the JSON Laravel sent back
+  error: string; // a readable error message ("" when ok)
+};
+
+// Example:  const res = await callApi<Journey[]>("GET", "/api/journeys?date=2026-12-05");
+//           if (res.ok) { res.data is a list of journeys } else { show res.error }
+export async function callApi<T>(
+  method: "GET" | "POST" | "PATCH",
   path: string,
   body?: object
-): Promise<ApiResult> {
+): Promise<ApiResult<T>> {
   const headers: Record<string, string> = {
     Accept: "application/json", // tells Laravel to answer in JSON, never an HTML page
     "Content-Type": "application/json",
@@ -52,12 +67,7 @@ export async function callApi(
 
   const token = getToken();
   if (token) {
-    headers["Authorization"] = "Bearer " + token; // Sanctum token (works today)
-  }
-
-  const testUser = getTestUser();
-  if (testUser) {
-    headers["X-Test-User"] = testUser; // dev-only login (backend step 01.5)
+    headers["Authorization"] = "Bearer " + token; // Sanctum token from login/register
   }
 
   const start = performance.now();
@@ -69,28 +79,45 @@ export async function callApi(
       body: body ? JSON.stringify(body) : undefined,
     });
 
-    let data = {};
+    let json = null;
     try {
-      data = await res.json();
+      json = await res.json();
     } catch {
-      data = { error: "The backend did not answer with JSON" };
+      // Laravel always answers /api/* with JSON. A non-JSON 500 comes from the Next.js proxy
+      // itself, which happens when it cannot reach Laravel on port 8000.
+      json = {
+        error:
+          res.status === 500
+            ? "Cannot reach the Laravel backend. Start it with: cd D:\\tatkalsim && php artisan serve"
+            : "The backend did not answer with JSON (HTTP " + res.status + ")",
+      };
     }
 
-    return { status: res.status, ms: Math.round(performance.now() - start), data };
+    return {
+      ok: res.ok,
+      status: res.status,
+      ms: Math.round(performance.now() - start),
+      data: json,
+      error: res.ok ? "" : readError(json),
+    };
   } catch {
     return {
+      ok: false,
       status: 0,
       ms: Math.round(performance.now() - start),
-      data: { error: "Cannot reach the backend. Is php artisan serve running?" },
+      data: null as T,
+      error: "Cannot reach the backend. Is php artisan serve running?",
     };
   }
 }
 
-// Turns any error answer into one readable line.
-export function errorText(result: ApiResult): string {
-  const d = result.data;
-  if (d.errors) {
-    return Object.values(d.errors).flat().join(" ");
+// Laravel sends errors in a few shapes. Turn any of them into one line.
+//   409 from our controllers:   { "error": "Not enough seats available" }
+//   401 / 404 from Laravel:     { "message": "Unauthenticated." }
+//   422 validation:             { "message": "...", "errors": { "email": ["..."] } }
+function readError(json: { error?: string; message?: string; errors?: Record<string, string[]> }): string {
+  if (json?.errors) {
+    return Object.values(json.errors).flat().join(" ");
   }
-  return d.error || d.message || "Something went wrong";
+  return json?.error || json?.message || "Something went wrong";
 }

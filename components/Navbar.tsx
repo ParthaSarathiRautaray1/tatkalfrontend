@@ -1,17 +1,10 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import NavUser from "./NavUser";
 
 // File-based routing: each link points to a folder inside app/
-//   /       -> app/page.tsx
-//   /login  -> app/login/page.tsx
-//   /book   -> app/book/page.tsx
-//   /rush   -> app/rush/page.tsx
-const links = [
-  { href: "/", label: "Progress" },
-  { href: "/login", label: "Login" },
-  { href: "/book", label: "Book Tatkal" },
-  { href: "/rush", label: "Mini Rush" },
-];
-
+//   /dashboard -> app/dashboard/page.tsx
+//   /rush      -> app/rush/page.tsx
 export default function Navbar() {
   return (
     <header className="bg-slate-900 text-white">
@@ -19,11 +12,19 @@ export default function Navbar() {
         <Link href="/" className="text-xl font-bold text-orange-400">
           TatkalSim
         </Link>
-        {links.map((link) => (
-          <Link key={link.href} href={link.href} className="text-sm text-slate-300 hover:text-white">
-            {link.label}
-          </Link>
-        ))}
+        <Link href="/dashboard" className="text-sm text-slate-300 hover:text-white">
+          Dashboard
+        </Link>
+        <Link href="/rush" className="text-sm text-slate-300 hover:text-white">
+          Mini Rush
+        </Link>
+
+        {/* The right side needs localStorage, so it only renders in the browser */}
+        <div className="ml-auto">
+          <Suspense fallback={null}>
+            <NavUser />
+          </Suspense>
+        </div>
       </nav>
     </header>
   );
