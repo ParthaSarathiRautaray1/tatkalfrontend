@@ -41,9 +41,9 @@ export default function BookForm() {
 
   // Ask the backend for the time once. Fairness needs ONE clock, not each user's browser clock.
   useEffect(() => {
-    callApi<{ now: string }>("GET", "/api/time").then((res) => {
-      if (res.ok && res.data.now) {
-        setOffset(new Date(res.data.now).getTime() - Date.now());
+    callApi<{ epoch_ms: number }>("GET", "/api/time").then((res) => {
+      if (res.ok && typeof res.data.epoch_ms === "number") {
+        setOffset(res.data.epoch_ms - Date.now());
         setClockSource("server clock (GET /api/time)");
       } else {
         setClockSource("browser clock — GET /api/time is not built yet (backend step 01.6)");

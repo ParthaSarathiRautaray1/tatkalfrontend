@@ -28,5 +28,32 @@ export type Ticket = {
   passengers: { name: string; age: number; berth: string | null }[];
 };
 
+// GET /api/journeys/{id}/audit  (the double-booking audit, for the /audit page)
+export type AuditBooking = { pnr: string; user: string | null; booked_at: string };
+export type AuditBerth = {
+  seat_id: number;
+  berth: string; // "S3-17"
+  coach: string; // "S3"
+  berth_type: string; // LB, MB, UB, SL, SU
+  status: string; // AVAILABLE or BOOKED
+  times_sold: number; // how many confirmed bookings hold this berth. More than 1 = race condition!
+  bookings: AuditBooking[];
+};
+export type Audit = {
+  journey_id: number;
+  train: string;
+  journey_date: string;
+  summary: {
+    tq_berths: number;
+    available: number;
+    confirmed_bookings: number;
+    berths_sold: number;
+    berths_sold_twice: number;
+    worst_times_sold: number;
+    passengers_without_own_berth: number;
+  };
+  berths: AuditBerth[];
+};
+
 // PATCH /api/bookings/{pnr}/cancel
 export type CancelResponse = { message: string; pnr: string; status: string };
