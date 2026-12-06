@@ -18,6 +18,9 @@ export default function Navbar() {
         <Link href="/rush" className="text-sm text-slate-300 hover:text-white">
           Mini Rush
         </Link>
+        <Link href="/audit" className="text-sm text-slate-300 hover:text-white">
+          Audit
+        </Link>
 
         {/* The right side needs localStorage, so it only renders in the browser */}
         <div className="ml-auto">
