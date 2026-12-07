@@ -8,34 +8,35 @@ import Card from "@/components/Card";
 import ErrorBox from "@/components/ErrorBox";
 import LoginRequired from "@/components/LoginRequired";
 import { callApi, getUser } from "@/lib/api";
-import { CancelResponse, Ticket } from "@/lib/types";
+import { rupees, trainLabel } from "@/lib/format";
+import { Booking } from "@/lib/types";
 
 export default function TicketView() {
   use(browser()); // render only in the browser (we read localStorage)
   const user = getUser();
   const pnr = useParams<{ pnr: string }>().pnr;
 
-  const [ticket, setTicket] = useState<Ticket | null>(null);
+  const [ticket, setTicket] = useState<Booking | null>(null);
   const [error, setError] = useState("");
   const [cancelling, setCancelling] = useState(false);
   const [message, setMessage] = useState("");
   const [version, setVersion] = useState(0); // +1 = "load the ticket again"
 
-  // GET /api/bookings/{pnr} — runs on open, and again whenever version changes
+  // GET /api/v1/bookings/{pnr} — runs on open, and again whenever version changes
   useEffect(() => {
     if (!getUser()) {
       return;
     }
-    callApi<Ticket>("GET", "/api/bookings/" + pnr).then((res) => {
+    callApi<Booking>("GET", "/api/v1/bookings/" + pnr).then((res) => {
       if (res.ok) {
         setTicket(res.data);
       } else {
-        setError(res.status === 404 ? "No booking found with PNR " + pnr : res.error);
+        setError(res.errorCode === "not_found" ? "No booking found with PNR " + pnr : res.error);
       }
     });
   }, [pnr, version]);
 
-  // PATCH /api/bookings/{pnr}/cancel
+  // POST /api/v1/bookings/{pnr}/cancel
   async function handleCancel() {
     if (!window.confirm("Cancel this booking? The berths go back to the Tatkal quota.")) {
       return;
@@ -43,9 +44,9 @@ export default function TicketView() {
     setCancelling(true);
     setError("");
 
-    const res = await callApi<CancelResponse>("PATCH", `/api/bookings/${pnr}/cancel`);
+    const res = await callApi<Booking>("POST", `/api/v1/bookings/${pnr}/cancel`);
     if (res.ok) {
-      setMessage(res.data.message);
+      setMessage("Booking " + res.data.pnr + " is now " + res.data.status + ".");
       setVersion(version + 1); // load the ticket again to show the new status
     } else {
       setError(res.error);
@@ -75,9 +76,9 @@ export default function TicketView() {
         <Card>
           <div className="mb-4 flex items-start justify-between">
             <div>
-              <p className="text-xl font-semibold">{ticket.train}</p>
-              <p className="text-slate-600">Journey date: {ticket.date}</p>
-              <p className="text-slate-600">Fare: ₹{ticket.fare.toLocaleString("en-IN")}</p>
+              <p className="text-xl font-semibold">{trainLabel(ticket.journey?.train)}</p>
+              <p className="text-slate-600">Journey date: {ticket.journey?.date}</p>
+              <p className="text-slate-600">Fare: {rupees(ticket.fare_paise)}</p>
             </div>
             <span
               className={`rounded px-3 py-1 text-sm font-semibold ${
@@ -98,12 +99,12 @@ export default function TicketView() {
               </tr>
             </thead>
             <tbody>
-              {ticket.passengers.map((p, i) => (
+              {(ticket.passengers || []).map((p, i) => (
                 <tr key={i} className="border-b last:border-0">
                   <td className="py-2">{i + 1}</td>
                   <td>{p.name}</td>
                   <td>{p.age}</td>
-                  <td className="font-mono">{p.berth || "—"}</td>
+                  <td className="font-mono">{p.berth ? p.berth + " (" + p.berth_type + ")" : "—"}</td>
                 </tr>
               ))}
             </tbody>

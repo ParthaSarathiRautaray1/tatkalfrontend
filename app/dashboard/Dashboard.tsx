@@ -8,7 +8,7 @@ import Card from "@/components/Card";
 import ErrorBox from "@/components/ErrorBox";
 import LoginRequired from "@/components/LoginRequired";
 import { callApi, getMyPnrs, getUser } from "@/lib/api";
-import { formatDateTime, tomorrow } from "@/lib/format";
+import { formatDateTime, tomorrow, trainLabel } from "@/lib/format";
 import { Availability, Journey } from "@/lib/types";
 
 export default function Dashboard() {
@@ -25,12 +25,12 @@ export default function Dashboard() {
   const [error, setError] = useState("");
   const [pnr, setPnr] = useState("");
 
-  // GET /api/journeys?date=...  — runs when the page opens, and again whenever searchDate changes
+  // GET /api/v1/journeys?date=...  — runs when the page opens, and again whenever searchDate changes
   useEffect(() => {
     if (!getUser()) {
       return;
     }
-    callApi<Journey[]>("GET", "/api/journeys?date=" + searchDate).then((res) => {
+    callApi<Journey[]>("GET", "/api/v1/journeys?date=" + searchDate).then((res) => {
       if (res.ok) {
         setJourneys(res.data);
         setError("");
@@ -49,9 +49,9 @@ export default function Dashboard() {
     setSearchDate(date); // this triggers the useEffect above
   }
 
-  // GET /api/journeys/{id}/availability
+  // GET /api/v1/journeys/{id}/availability
   async function checkSeats(journeyId: number) {
-    const res = await callApi<Availability>("GET", `/api/journeys/${journeyId}/availability`);
+    const res = await callApi<Availability>("GET", `/api/v1/journeys/${journeyId}/availability`);
     if (res.ok) {
       // keep the counts we already have, add/replace this journey's count
       setSeatsLeft((old) => ({ ...old, [journeyId]: res.data.tatkal_available }));
@@ -116,22 +116,22 @@ export default function Dashboard() {
             </thead>
             <tbody>
               {journeys.map((j) => (
-                <tr key={j.journey_id} className="border-b last:border-0">
-                  <td className="py-2 font-mono">{j.journey_id}</td>
-                  <td className="font-medium">{j.train}</td>
+                <tr key={j.id} className="border-b last:border-0">
+                  <td className="py-2 font-mono">{j.id}</td>
+                  <td className="font-medium">{trainLabel(j.train)}</td>
                   <td>{formatDateTime(j.tatkal_opens_at)}</td>
                   <td>
-                    {seatsLeft[j.journey_id] !== undefined ? (
-                      <b>{seatsLeft[j.journey_id]}</b>
+                    {seatsLeft[j.id] !== undefined ? (
+                      <b>{seatsLeft[j.id]}</b>
                     ) : (
-                      <button onClick={() => checkSeats(j.journey_id)} className="text-orange-600 underline">
+                      <button onClick={() => checkSeats(j.id)} className="text-orange-600 underline">
                         Check
                       </button>
                     )}
                   </td>
                   <td className="text-right">
                     <Link
-                      href={`/book/${j.journey_id}?train=${encodeURIComponent(j.train)}&opens=${encodeURIComponent(j.tatkal_opens_at)}`}
+                      href={`/book/${j.id}?train=${encodeURIComponent(trainLabel(j.train))}&opens=${encodeURIComponent(j.tatkal_opens_at)}`}
                       className="rounded bg-slate-900 px-3 py-1 text-white hover:bg-slate-700"
                     >
                       Book

@@ -9,7 +9,7 @@ import ErrorBox from "@/components/ErrorBox";
 import LoginRequired from "@/components/LoginRequired";
 import { callApi, getUser, rememberPnr } from "@/lib/api";
 import { formatCountdown, formatDateTime } from "@/lib/format";
-import { Availability, BookingCreated } from "@/lib/types";
+import { Availability, Booking } from "@/lib/types";
 
 type PassengerInput = { name: string; age: string };
 
@@ -36,27 +36,27 @@ export default function BookForm() {
   const [passengers, setPassengers] = useState<PassengerInput[]>([{ name: "", age: "" }]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [booked, setBooked] = useState<BookingCreated | null>(null);
+  const [booked, setBooked] = useState<Booking | null>(null);
   const [bookMs, setBookMs] = useState(0);
 
   // Ask the backend for the time once. Fairness needs ONE clock, not each user's browser clock.
   useEffect(() => {
-    callApi<{ epoch_ms: number }>("GET", "/api/time").then((res) => {
+    callApi<{ epoch_ms: number }>("GET", "/api/v1/time").then((res) => {
       if (res.ok && typeof res.data.epoch_ms === "number") {
         setOffset(res.data.epoch_ms - Date.now());
-        setClockSource("server clock (GET /api/time)");
+        setClockSource("server clock (GET /api/v1/time)");
       } else {
-        setClockSource("browser clock — GET /api/time is not built yet (backend step 01.6)");
+        setClockSource("browser clock — GET /api/v1/time is not built yet (backend step 01.6)");
       }
     });
   }, []);
 
-  // GET /api/journeys/{id}/availability — runs on open, and again whenever seatsVersion changes
+  // GET /api/v1/journeys/{id}/availability — runs on open, and again whenever seatsVersion changes
   useEffect(() => {
     if (!getUser()) {
       return;
     }
-    callApi<Availability>("GET", `/api/journeys/${journeyId}/availability`).then((res) => {
+    callApi<Availability>("GET", `/api/v1/journeys/${journeyId}/availability`).then((res) => {
       if (res.ok) {
         setSeatsLeft(res.data.tatkal_available);
       }
@@ -89,13 +89,13 @@ export default function BookForm() {
     setPassengers(passengers.filter((_, i) => i !== index));
   }
 
-  // ---------- POST /api/bookings ----------
+  // ---------- POST /api/v1/bookings ----------
   async function handleBook(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError("");
 
-    const res = await callApi<BookingCreated>("POST", "/api/bookings", {
+    const res = await callApi<Booking>("POST", "/api/v1/bookings", {
       journey_id: Number(journeyId),
       passengers: passengers.map((p) => ({ name: p.name, age: Number(p.age) })),
     });
@@ -124,7 +124,7 @@ export default function BookForm() {
           PNR: <span className="font-mono text-2xl font-bold">{booked.pnr}</span>
         </p>
         <p>Status: {booked.status}</p>
-        <p>Berths: {booked.berths.join(", ")}</p>
+        <p>Berths: {(booked.passengers || []).map((p) => p.berth).join(", ")}</p>
         <p className="mt-1 text-sm text-slate-500">The server answered in {bookMs} ms.</p>
         <div className="mt-4 flex gap-3">
           <Link href={"/bookings/" + booked.pnr} className="rounded bg-orange-600 px-4 py-2 text-white hover:bg-orange-700">

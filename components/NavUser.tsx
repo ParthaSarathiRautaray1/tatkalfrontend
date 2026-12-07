@@ -19,7 +19,7 @@ export default function NavUser() {
   const user = loggedOut ? null : getUser();
 
   async function handleLogout() {
-    await callApi("POST", "/api/logout"); // backend deletes this token
+    await callApi("POST", "/api/v1/logout"); // backend deletes this token
     clearSession(); // browser forgets the token
     setLoggedOut(true); // re-render the navbar now
     router.push("/login");

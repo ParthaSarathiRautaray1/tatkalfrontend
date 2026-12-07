@@ -22,8 +22,8 @@ export default function RegisterForm() {
     setLoading(true);
     setError("");
 
-    // POST /api/register  ->  { user: {...}, token: "1|abc..." }
-    const res = await callApi<AuthResponse>("POST", "/api/register", {
+    // POST /api/v1/register  ->  { user: {...}, token: "1|abc..." }
+    const res = await callApi<AuthResponse>("POST", "/api/v1/register", {
       name: name,
       email: email,
       password: password,

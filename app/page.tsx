@@ -1,11 +1,11 @@
 import Link from "next/link";
 import Card from "@/components/Card";
-import { CURRENT_STATION, ENDPOINTS, M01_STEPS } from "@/lib/progress";
+import { CURRENT_STATION, ENDPOINTS, M02_STEPS } from "@/lib/progress";
 
 // Home page ( / ): a welcome box, then how far the backend has come on the roadmap.
 // The roadmap data lives in lib/progress.ts — edit that file as you finish steps.
 export default function HomePage() {
-  const doneCount = M01_STEPS.filter((step) => step.status === "done").length;
+  const doneCount = M02_STEPS.filter((step) => step.status === "done").length;
 
   return (
     <div>
@@ -30,12 +30,12 @@ export default function HomePage() {
       {/* ---------- roadmap progress ---------- */}
       <h2 className="mb-1 text-2xl font-bold">Backend progress</h2>
       <p className="mb-4 text-slate-600">
-        Current station: <b>{CURRENT_STATION}</b> · {doneCount} of {M01_STEPS.length} steps done
+        Current station: <b>{CURRENT_STATION}</b> · {doneCount} of {M02_STEPS.length} steps done
       </p>
 
-      <Card title="M01 steps">
+      <Card title="M02 steps">
         <ul className="space-y-3">
-          {M01_STEPS.map((step) => (
+          {M02_STEPS.map((step) => (
             <li key={step.id} className="flex gap-3">
               <span
                 className={`mt-0.5 h-5 w-5 shrink-0 rounded-full ${

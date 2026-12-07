@@ -45,15 +45,35 @@ export function rememberPnr(pnr: string) {
 
 // ---------- one function for every request ----------
 
+// Every success from Laravel looks like  { "data": ..., "meta": {...} }   (meta only on paged lists)
+// Every error looks like                 { "error": { "status", "code", "message", "fields"? } }
+// callApi unwraps both, so pages just use res.data, res.meta and res.error.
+
+export type PageMeta = {
+  current_page: number;
+  last_page: number;
+  per_page: number;
+  total: number;
+};
+
+export type ApiError = {
+  status: number; // 401, 404, 409, 422...
+  code: string; // "unauthenticated", "not_found", "conflict", "validation_failed"...
+  message: string;
+  fields?: Record<string, string[]>; // only on 422: messages per form field
+};
+
 export type ApiResult<T> = {
   ok: boolean; // true for 2xx
   status: number; // HTTP status code. 0 = the backend could not be reached
   ms: number; // how long the request took
-  data: T; // the JSON Laravel sent back
+  data: T; // the "data" part of the JSON Laravel sent back
+  meta: PageMeta | null; // page numbers, only for paged lists like GET /api/v1/bookings
   error: string; // a readable error message ("" when ok)
+  errorCode: string; // the error's "code", e.g. "conflict" ("" when ok)
 };
 
-// Example:  const res = await callApi<Journey[]>("GET", "/api/journeys?date=2026-12-05");
+// Example:  const res = await callApi<Journey[]>("GET", "/api/v1/journeys?date=2026-12-05");
 //           if (res.ok) { res.data is a list of journeys } else { show res.error }
 export async function callApi<T>(
   method: "GET" | "POST" | "PATCH",
@@ -86,10 +106,14 @@ export async function callApi<T>(
       // Laravel always answers /api/* with JSON. A non-JSON 500 comes from the Next.js proxy
       // itself, which happens when it cannot reach Laravel on port 8000.
       json = {
-        error:
-          res.status === 500
-            ? "Cannot reach the Laravel backend. Start it with: cd D:\\tatkalsim && php artisan serve"
-            : "The backend did not answer with JSON (HTTP " + res.status + ")",
+        error: {
+          status: res.status,
+          code: "no_json",
+          message:
+            res.status === 500
+              ? "Cannot reach the Laravel backend. Start it with: cd D:\\tatkalsim && php artisan serve"
+              : "The backend did not answer with JSON (HTTP " + res.status + ")",
+        },
       };
     }
 
@@ -97,8 +121,10 @@ export async function callApi<T>(
       ok: res.ok,
       status: res.status,
       ms: Math.round(performance.now() - start),
-      data: json,
-      error: res.ok ? "" : readError(json),
+      data: res.ok ? json?.data : (null as T),
+      meta: json?.meta || null,
+      error: res.ok ? "" : readError(json?.error),
+      errorCode: res.ok ? "" : json?.error?.code || "error",
     };
   } catch {
     return {
@@ -106,18 +132,18 @@ export async function callApi<T>(
       status: 0,
       ms: Math.round(performance.now() - start),
       data: null as T,
+      meta: null,
       error: "Cannot reach the backend. Is php artisan serve running?",
+      errorCode: "network",
     };
   }
 }
 
-// Laravel sends errors in a few shapes. Turn any of them into one line.
-//   409 from our controllers:   { "error": "Not enough seats available" }
-//   401 / 404 from Laravel:     { "message": "Unauthenticated." }
-//   422 validation:             { "message": "...", "errors": { "email": ["..."] } }
-function readError(json: { error?: string; message?: string; errors?: Record<string, string[]> }): string {
-  if (json?.errors) {
-    return Object.values(json.errors).flat().join(" ");
+// Turn the backend's error into one line to show the user.
+// For a 422 we join every field message ("Passenger #1 must be between 5 and 120 ...").
+function readError(error: ApiError | undefined): string {
+  if (error?.fields) {
+    return Object.values(error.fields).flat().join(" ");
   }
-  return json?.error || json?.message || "Something went wrong";
+  return error?.message || "Something went wrong";
 }

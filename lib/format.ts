@@ -14,6 +14,16 @@ export function formatCountdown(ms: number): string {
   return [h, m, s].map((n) => String(n).padStart(2, "0")).join(":");
 }
 
+// { number: "12001", name: "Express 1" } -> "12001 Express 1"
+export function trainLabel(train: { number: string; name: string } | undefined): string {
+  return train ? train.number + " " + train.name : "";
+}
+
+// 150000 paise -> "₹1,500"
+export function rupees(paise: number): string {
+  return "₹" + (paise / 100).toLocaleString("en-IN");
+}
+
 // Tomorrow as "YYYY-MM-DD" (the format <input type="date"> and the backend use)
 export function tomorrow(): string {
   const d = new Date();
