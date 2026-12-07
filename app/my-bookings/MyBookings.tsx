@@ -6,14 +6,16 @@ import { browser } from "react-dom";
 import Card from "@/components/Card";
 import ErrorBox from "@/components/ErrorBox";
 import LoginRequired from "@/components/LoginRequired";
-import { callApi, getUser } from "@/lib/api";
-import { MyBookingsPage } from "@/lib/types";
+import { callApi, getUser, PageMeta } from "@/lib/api";
+import { rupees, trainLabel } from "@/lib/format";
+import { Booking } from "@/lib/types";
 
 export default function MyBookings() {
   use(browser()); // render only in the browser (we read localStorage)
   const user = getUser();
 
-  const [result, setResult] = useState<MyBookingsPage | null>(null);
+  const [bookings, setBookings] = useState<Booking[] | null>(null); // this page's bookings
+  const [meta, setMeta] = useState<PageMeta | null>(null); // page numbers and total
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
 
@@ -22,9 +24,10 @@ export default function MyBookings() {
     if (!getUser()) {
       return;
     }
-    callApi<MyBookingsPage>("GET", "/api/v1/bookings?page=" + page).then((res) => {
+    callApi<Booking[]>("GET", "/api/v1/bookings?page=" + page).then((res) => {
       if (res.ok) {
-        setResult(res.data);
+        setBookings(res.data);
+        setMeta(res.meta);
       } else {
         setError(res.error);
       }
@@ -40,11 +43,11 @@ export default function MyBookings() {
       <h1 className="mb-6 text-3xl font-bold">My bookings</h1>
 
       <ErrorBox message={error} />
-      {!result && !error && <p className="text-slate-500">Loading bookings...</p>}
-      {result && result.total === 0 && <p className="text-slate-500">No bookings yet.</p>}
+      {!bookings && !error && <p className="text-slate-500">Loading bookings...</p>}
+      {bookings && meta && meta.total === 0 && <p className="text-slate-500">No bookings yet.</p>}
 
-      {result && result.total > 0 && (
-        <Card title={`${result.total} bookings`}>
+      {bookings && meta && meta.total > 0 && (
+        <Card title={`${meta.total} bookings`}>
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b text-slate-500">
@@ -57,17 +60,17 @@ export default function MyBookings() {
               </tr>
             </thead>
             <tbody>
-              {result.data.map((b) => (
+              {bookings.map((b) => (
                 <tr key={b.pnr} className="border-b last:border-0">
                   <td className="py-2 font-mono">
                     <Link href={"/bookings/" + b.pnr} className="text-orange-600 underline">
                       {b.pnr}
                     </Link>
                   </td>
-                  <td>{b.train}</td>
-                  <td>{b.date}</td>
-                  <td>{b.passengers}</td>
-                  <td>₹{b.fare.toLocaleString("en-IN")}</td>
+                  <td>{trainLabel(b.journey?.train)}</td>
+                  <td>{b.journey?.date}</td>
+                  <td>{b.passenger_count}</td>
+                  <td>{rupees(b.fare_paise)}</td>
                   <td className={b.status === "CONFIRMED" ? "text-green-700" : "text-red-700"}>{b.status}</td>
                 </tr>
               ))}
@@ -83,11 +86,11 @@ export default function MyBookings() {
               ← Newer
             </button>
             <span className="text-slate-600">
-              Page {result.current_page} of {result.last_page}
+              Page {meta.current_page} of {meta.last_page}
             </span>
             <button
               onClick={() => setPage(page + 1)}
-              disabled={page >= result.last_page}
+              disabled={page >= meta.last_page}
               className="rounded border border-slate-300 px-3 py-1 hover:bg-slate-50 disabled:opacity-40"
             >
               Older →

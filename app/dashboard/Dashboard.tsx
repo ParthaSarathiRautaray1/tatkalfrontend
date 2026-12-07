@@ -8,7 +8,7 @@ import Card from "@/components/Card";
 import ErrorBox from "@/components/ErrorBox";
 import LoginRequired from "@/components/LoginRequired";
 import { callApi, getMyPnrs, getUser } from "@/lib/api";
-import { formatDateTime, tomorrow } from "@/lib/format";
+import { formatDateTime, tomorrow, trainLabel } from "@/lib/format";
 import { Availability, Journey } from "@/lib/types";
 
 export default function Dashboard() {
@@ -116,22 +116,22 @@ export default function Dashboard() {
             </thead>
             <tbody>
               {journeys.map((j) => (
-                <tr key={j.journey_id} className="border-b last:border-0">
-                  <td className="py-2 font-mono">{j.journey_id}</td>
-                  <td className="font-medium">{j.train}</td>
+                <tr key={j.id} className="border-b last:border-0">
+                  <td className="py-2 font-mono">{j.id}</td>
+                  <td className="font-medium">{trainLabel(j.train)}</td>
                   <td>{formatDateTime(j.tatkal_opens_at)}</td>
                   <td>
-                    {seatsLeft[j.journey_id] !== undefined ? (
-                      <b>{seatsLeft[j.journey_id]}</b>
+                    {seatsLeft[j.id] !== undefined ? (
+                      <b>{seatsLeft[j.id]}</b>
                     ) : (
-                      <button onClick={() => checkSeats(j.journey_id)} className="text-orange-600 underline">
+                      <button onClick={() => checkSeats(j.id)} className="text-orange-600 underline">
                         Check
                       </button>
                     )}
                   </td>
                   <td className="text-right">
                     <Link
-                      href={`/book/${j.journey_id}?train=${encodeURIComponent(j.train)}&opens=${encodeURIComponent(j.tatkal_opens_at)}`}
+                      href={`/book/${j.id}?train=${encodeURIComponent(trainLabel(j.train))}&opens=${encodeURIComponent(j.tatkal_opens_at)}`}
                       className="rounded bg-slate-900 px-3 py-1 text-white hover:bg-slate-700"
                     >
                       Book

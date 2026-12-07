@@ -9,7 +9,7 @@ import ErrorBox from "@/components/ErrorBox";
 import LoginRequired from "@/components/LoginRequired";
 import { callApi, getUser, rememberPnr } from "@/lib/api";
 import { formatCountdown, formatDateTime } from "@/lib/format";
-import { Availability, BookingCreated } from "@/lib/types";
+import { Availability, Booking } from "@/lib/types";
 
 type PassengerInput = { name: string; age: string };
 
@@ -36,7 +36,7 @@ export default function BookForm() {
   const [passengers, setPassengers] = useState<PassengerInput[]>([{ name: "", age: "" }]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [booked, setBooked] = useState<BookingCreated | null>(null);
+  const [booked, setBooked] = useState<Booking | null>(null);
   const [bookMs, setBookMs] = useState(0);
 
   // Ask the backend for the time once. Fairness needs ONE clock, not each user's browser clock.
@@ -95,7 +95,7 @@ export default function BookForm() {
     setLoading(true);
     setError("");
 
-    const res = await callApi<BookingCreated>("POST", "/api/v1/bookings", {
+    const res = await callApi<Booking>("POST", "/api/v1/bookings", {
       journey_id: Number(journeyId),
       passengers: passengers.map((p) => ({ name: p.name, age: Number(p.age) })),
     });
@@ -124,7 +124,7 @@ export default function BookForm() {
           PNR: <span className="font-mono text-2xl font-bold">{booked.pnr}</span>
         </p>
         <p>Status: {booked.status}</p>
-        <p>Berths: {booked.berths.join(", ")}</p>
+        <p>Berths: {(booked.passengers || []).map((p) => p.berth).join(", ")}</p>
         <p className="mt-1 text-sm text-slate-500">The server answered in {bookMs} ms.</p>
         <div className="mt-4 flex gap-3">
           <Link href={"/bookings/" + booked.pnr} className="rounded bg-orange-600 px-4 py-2 text-white hover:bg-orange-700">

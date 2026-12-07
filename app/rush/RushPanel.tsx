@@ -5,7 +5,12 @@ import { browser } from "react-dom";
 import Card from "@/components/Card";
 import LoginRequired from "@/components/LoginRequired";
 import { ApiResult, callApi, getUser } from "@/lib/api";
-import { BookingCreated } from "@/lib/types";
+import { Booking } from "@/lib/types";
+
+// The berths a booking got, e.g. ["S1-1", "S1-2"]
+function berthsOf(booking: Booking): string[] {
+  return (booking.passengers || []).map((p) => p.berth || "?");
+}
 
 // Fires many booking requests at the SAME moment, then checks if any berth was sold twice.
 export default function RushPanel() {
@@ -15,7 +20,7 @@ export default function RushPanel() {
   const [journeyId, setJourneyId] = useState("1");
   const [count, setCount] = useState("20");
   const [running, setRunning] = useState(false);
-  const [results, setResults] = useState<ApiResult<BookingCreated>[]>([]);
+  const [results, setResults] = useState<ApiResult<Booking>[]>([]);
   const [totalMs, setTotalMs] = useState(0);
 
   async function startRush() {
@@ -27,7 +32,7 @@ export default function RushPanel() {
     const requests = [];
     for (let i = 1; i <= Number(count); i++) {
       requests.push(
-        callApi<BookingCreated>("POST", "/api/v1/bookings", {
+        callApi<Booking>("POST", "/api/v1/bookings", {
           journey_id: Number(journeyId),
           passengers: [{ name: "Rush " + i, age: 30 }],
         })
@@ -53,7 +58,7 @@ export default function RushPanel() {
   const berthCount: Record<string, number> = {};
   results.forEach((r) => {
     if (r.ok) {
-      r.data.berths.forEach((berth) => {
+      berthsOf(r.data).forEach((berth) => {
         berthCount[berth] = (berthCount[berth] || 0) + 1;
       });
     }
@@ -140,7 +145,7 @@ export default function RushPanel() {
                     <td className="font-mono">{r.ok ? r.data.pnr : "—"}</td>
                     <td>
                       {r.ok
-                        ? r.data.berths.map((berth) => (
+                        ? berthsOf(r.data).map((berth) => (
                             <span key={berth} className={berthCount[berth] > 1 ? "font-bold text-red-600" : ""}>
                               {berth}{" "}
                             </span>

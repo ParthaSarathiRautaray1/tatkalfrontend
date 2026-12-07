@@ -25,8 +25,8 @@ export const M01_STEPS: Step[] = [
 export const M02_STEPS: Step[] = [
   { id: "02.1", title: "Version the API", status: "done", note: "Every route now lives under /api/v1/..., with route names (v1.bookings.index ...)" },
   { id: "02.2", title: "Resource-oriented routes", status: "done", note: "Cancel = POST /bookings/{pnr}/cancel (an action, so POST); new GET /bookings (my bookings)" },
-  { id: "02.3", title: "Validation with Form Requests", status: "todo", note: "Move validate() out of the controllers" },
-  { id: "02.4", title: "Consistent responses (API Resources)", status: "todo", note: "BookingResource, JourneyResource, one error format" },
+  { id: "02.3", title: "Validation with Form Requests", status: "done", note: "StoreBookingRequest (1–4 passengers, age 5–120, berth preference), SearchJourneysRequest, Register/LoginRequest" },
+  { id: "02.4", title: "Consistent responses (API Resources)", status: "done", note: "Every success is { data }, every error is { error: { status, code, message, fields? } }" },
   { id: "02.5", title: "Correct status codes", status: "todo", note: "201, 404, 409, 422, 429" },
   { id: "02.6", title: "Ownership checks (Policy)", status: "todo", note: "Only the owner can see or cancel a PNR" },
   { id: "02.7", title: "Idempotency-Key on POST /bookings", status: "todo", note: "A retry or double-click doesn't book twice" },
