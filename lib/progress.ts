@@ -24,7 +24,7 @@ export const M01_STEPS: Step[] = [
 
 export const M02_STEPS: Step[] = [
   { id: "02.1", title: "Version the API", status: "done", note: "Every route now lives under /api/v1/..., with route names (v1.bookings.index ...)" },
-  { id: "02.2", title: "Resource-oriented routes", status: "done", note: "Cancel = PATCH /bookings/{pnr} {status: CANCELLED}; new GET /bookings (my bookings)" },
+  { id: "02.2", title: "Resource-oriented routes", status: "done", note: "Cancel = POST /bookings/{pnr}/cancel (an action, so POST); new GET /bookings (my bookings)" },
   { id: "02.3", title: "Validation with Form Requests", status: "todo", note: "Move validate() out of the controllers" },
   { id: "02.4", title: "Consistent responses (API Resources)", status: "todo", note: "BookingResource, JourneyResource, one error format" },
   { id: "02.5", title: "Correct status codes", status: "todo", note: "201, 404, 409, 422, 429" },
@@ -46,5 +46,5 @@ export const ENDPOINTS = [
   { method: "GET", path: "/api/v1/bookings?page=", auth: "token", page: "/my-bookings" },
   { method: "POST", path: "/api/v1/bookings", auth: "token", page: "/book/{id}, /rush" },
   { method: "GET", path: "/api/v1/bookings/{pnr}", auth: "token", page: "/bookings/{pnr}" },
-  { method: "PATCH", path: "/api/v1/bookings/{pnr}", auth: "token", page: "/bookings/{pnr} (cancel)" },
+  { method: "POST", path: "/api/v1/bookings/{pnr}/cancel", auth: "token", page: "/bookings/{pnr}" },
 ];

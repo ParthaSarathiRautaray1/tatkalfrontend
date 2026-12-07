@@ -55,7 +55,7 @@ export type Audit = {
   berths: AuditBerth[];
 };
 
-// PATCH /api/v1/bookings/{pnr}  body: {"status": "CANCELLED"}
+// POST /api/v1/bookings/{pnr}/cancel
 export type CancelResponse = { message: string; pnr: string; status: string };
 
 // GET /api/v1/bookings?page=1  (my own bookings, newest first, 20 a page)

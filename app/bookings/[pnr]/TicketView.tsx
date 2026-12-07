@@ -35,7 +35,7 @@ export default function TicketView() {
     });
   }, [pnr, version]);
 
-  // PATCH /api/v1/bookings/{pnr}  body: {"status": "CANCELLED"}
+  // POST /api/v1/bookings/{pnr}/cancel
   async function handleCancel() {
     if (!window.confirm("Cancel this booking? The berths go back to the Tatkal quota.")) {
       return;
@@ -43,7 +43,7 @@ export default function TicketView() {
     setCancelling(true);
     setError("");
 
-    const res = await callApi<CancelResponse>("PATCH", `/api/v1/bookings/${pnr}`, { status: "CANCELLED" });
+    const res = await callApi<CancelResponse>("POST", `/api/v1/bookings/${pnr}/cancel`);
     if (res.ok) {
       setMessage(res.data.message);
       setVersion(version + 1); // load the ticket again to show the new status
