@@ -53,7 +53,7 @@ export type ApiResult<T> = {
   error: string; // a readable error message ("" when ok)
 };
 
-// Example:  const res = await callApi<Journey[]>("GET", "/api/journeys?date=2026-12-05");
+// Example:  const res = await callApi<Journey[]>("GET", "/api/v1/journeys?date=2026-12-05");
 //           if (res.ok) { res.data is a list of journeys } else { show res.error }
 export async function callApi<T>(
   method: "GET" | "POST" | "PATCH",

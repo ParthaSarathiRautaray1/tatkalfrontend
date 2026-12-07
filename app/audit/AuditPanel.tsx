@@ -26,7 +26,7 @@ export default function AuditPanel() {
     setError("");
     setSelected(null);
 
-    const res = await callApi<Audit>("GET", "/api/journeys/" + journeyId + "/audit");
+    const res = await callApi<Audit>("GET", "/api/v1/journeys/" + journeyId + "/audit");
 
     setMs(res.ms);
     if (res.ok) {

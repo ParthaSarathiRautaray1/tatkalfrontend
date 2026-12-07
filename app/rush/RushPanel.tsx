@@ -27,7 +27,7 @@ export default function RushPanel() {
     const requests = [];
     for (let i = 1; i <= Number(count); i++) {
       requests.push(
-        callApi<BookingCreated>("POST", "/api/bookings", {
+        callApi<BookingCreated>("POST", "/api/v1/bookings", {
           journey_id: Number(journeyId),
           passengers: [{ name: "Rush " + i, age: 30 }],
         })

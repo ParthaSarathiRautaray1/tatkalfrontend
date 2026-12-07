@@ -15,6 +15,9 @@ export default function Navbar() {
         <Link href="/dashboard" className="text-sm text-slate-300 hover:text-white">
           Dashboard
         </Link>
+        <Link href="/my-bookings" className="text-sm text-slate-300 hover:text-white">
+          My bookings
+        </Link>
         <Link href="/rush" className="text-sm text-slate-300 hover:text-white">
           Mini Rush
         </Link>

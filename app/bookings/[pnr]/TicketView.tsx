@@ -21,12 +21,12 @@ export default function TicketView() {
   const [message, setMessage] = useState("");
   const [version, setVersion] = useState(0); // +1 = "load the ticket again"
 
-  // GET /api/bookings/{pnr} — runs on open, and again whenever version changes
+  // GET /api/v1/bookings/{pnr} — runs on open, and again whenever version changes
   useEffect(() => {
     if (!getUser()) {
       return;
     }
-    callApi<Ticket>("GET", "/api/bookings/" + pnr).then((res) => {
+    callApi<Ticket>("GET", "/api/v1/bookings/" + pnr).then((res) => {
       if (res.ok) {
         setTicket(res.data);
       } else {
@@ -35,7 +35,7 @@ export default function TicketView() {
     });
   }, [pnr, version]);
 
-  // PATCH /api/bookings/{pnr}/cancel
+  // PATCH /api/v1/bookings/{pnr}  body: {"status": "CANCELLED"}
   async function handleCancel() {
     if (!window.confirm("Cancel this booking? The berths go back to the Tatkal quota.")) {
       return;
@@ -43,7 +43,7 @@ export default function TicketView() {
     setCancelling(true);
     setError("");
 
-    const res = await callApi<CancelResponse>("PATCH", `/api/bookings/${pnr}/cancel`);
+    const res = await callApi<CancelResponse>("PATCH", `/api/v1/bookings/${pnr}`, { status: "CANCELLED" });
     if (res.ok) {
       setMessage(res.data.message);
       setVersion(version + 1); // load the ticket again to show the new status

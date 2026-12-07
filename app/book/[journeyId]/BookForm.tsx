@@ -41,22 +41,22 @@ export default function BookForm() {
 
   // Ask the backend for the time once. Fairness needs ONE clock, not each user's browser clock.
   useEffect(() => {
-    callApi<{ epoch_ms: number }>("GET", "/api/time").then((res) => {
+    callApi<{ epoch_ms: number }>("GET", "/api/v1/time").then((res) => {
       if (res.ok && typeof res.data.epoch_ms === "number") {
         setOffset(res.data.epoch_ms - Date.now());
-        setClockSource("server clock (GET /api/time)");
+        setClockSource("server clock (GET /api/v1/time)");
       } else {
-        setClockSource("browser clock — GET /api/time is not built yet (backend step 01.6)");
+        setClockSource("browser clock — GET /api/v1/time is not built yet (backend step 01.6)");
       }
     });
   }, []);
 
-  // GET /api/journeys/{id}/availability — runs on open, and again whenever seatsVersion changes
+  // GET /api/v1/journeys/{id}/availability — runs on open, and again whenever seatsVersion changes
   useEffect(() => {
     if (!getUser()) {
       return;
     }
-    callApi<Availability>("GET", `/api/journeys/${journeyId}/availability`).then((res) => {
+    callApi<Availability>("GET", `/api/v1/journeys/${journeyId}/availability`).then((res) => {
       if (res.ok) {
         setSeatsLeft(res.data.tatkal_available);
       }
@@ -89,13 +89,13 @@ export default function BookForm() {
     setPassengers(passengers.filter((_, i) => i !== index));
   }
 
-  // ---------- POST /api/bookings ----------
+  // ---------- POST /api/v1/bookings ----------
   async function handleBook(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError("");
 
-    const res = await callApi<BookingCreated>("POST", "/api/bookings", {
+    const res = await callApi<BookingCreated>("POST", "/api/v1/bookings", {
       journey_id: Number(journeyId),
       passengers: passengers.map((p) => ({ name: p.name, age: Number(p.age) })),
     });

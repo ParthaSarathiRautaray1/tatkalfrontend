@@ -25,12 +25,12 @@ export default function Dashboard() {
   const [error, setError] = useState("");
   const [pnr, setPnr] = useState("");
 
-  // GET /api/journeys?date=...  — runs when the page opens, and again whenever searchDate changes
+  // GET /api/v1/journeys?date=...  — runs when the page opens, and again whenever searchDate changes
   useEffect(() => {
     if (!getUser()) {
       return;
     }
-    callApi<Journey[]>("GET", "/api/journeys?date=" + searchDate).then((res) => {
+    callApi<Journey[]>("GET", "/api/v1/journeys?date=" + searchDate).then((res) => {
       if (res.ok) {
         setJourneys(res.data);
         setError("");
@@ -49,9 +49,9 @@ export default function Dashboard() {
     setSearchDate(date); // this triggers the useEffect above
   }
 
-  // GET /api/journeys/{id}/availability
+  // GET /api/v1/journeys/{id}/availability
   async function checkSeats(journeyId: number) {
-    const res = await callApi<Availability>("GET", `/api/journeys/${journeyId}/availability`);
+    const res = await callApi<Availability>("GET", `/api/v1/journeys/${journeyId}/availability`);
     if (res.ok) {
       // keep the counts we already have, add/replace this journey's count
       setSeatsLeft((old) => ({ ...old, [journeyId]: res.data.tatkal_available }));

@@ -20,8 +20,8 @@ export default function LoginForm() {
     setLoading(true);
     setError("");
 
-    // POST /api/login  ->  { user: {...}, token: "1|abc..." }
-    const res = await callApi<AuthResponse>("POST", "/api/login", { email: email, password: password });
+    // POST /api/v1/login  ->  { user: {...}, token: "1|abc..." }
+    const res = await callApi<AuthResponse>("POST", "/api/v1/login", { email: email, password: password });
 
     if (res.ok) {
       saveSession(res.data.user, res.data.token);
