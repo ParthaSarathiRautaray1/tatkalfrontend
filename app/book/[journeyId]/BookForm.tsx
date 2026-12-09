@@ -39,6 +39,11 @@ export default function BookForm() {
   const [booked, setBooked] = useState<Booking | null>(null);
   const [bookMs, setBookMs] = useState(0);
 
+  // Idempotency-Key for the booking attempt in progress ("" = none yet).
+  // One key = one attempt: a retry of the same attempt sends the SAME key,
+  // so the backend answers with the first result instead of booking twice.
+  const [bookingKey, setBookingKey] = useState("");
+
   // Ask the backend for the time once. Fairness needs ONE clock, not each user's browser clock.
   useEffect(() => {
     callApi<{ epoch_ms: number }>("GET", "/api/v1/time").then((res) => {
@@ -95,10 +100,27 @@ export default function BookForm() {
     setLoading(true);
     setError("");
 
-    const res = await callApi<Booking>("POST", "/api/v1/bookings", {
-      journey_id: Number(journeyId),
-      passengers: passengers.map((p) => ({ name: p.name, age: Number(p.age) })),
-    });
+    // Reuse the key if the last try of this attempt never got a clear answer, else make a new one.
+    const key = bookingKey || crypto.randomUUID();
+    setBookingKey(key);
+
+    const res = await callApi<Booking>(
+      "POST",
+      "/api/v1/bookings",
+      {
+        journey_id: Number(journeyId),
+        passengers: passengers.map((p) => ({ name: p.name, age: Number(p.age) })),
+      },
+      { "Idempotency-Key": key }
+    );
+
+    // Keep the key only when we don't know if the booking happened:
+    // no answer (network), a server error, or "the first try is still running".
+    // Any other answer is final (booked, sold out, fix your input), so the next click is a new attempt.
+    const outcomeUnknown = res.status === 0 || res.status >= 500 || res.errorCode === "idempotency_key_in_progress";
+    if (!outcomeUnknown) {
+      setBookingKey("");
+    }
 
     if (res.ok) {
       rememberPnr(res.data.pnr);

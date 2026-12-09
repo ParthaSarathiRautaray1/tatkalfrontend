@@ -75,14 +75,18 @@ export type ApiResult<T> = {
 
 // Example:  const res = await callApi<Journey[]>("GET", "/api/v1/journeys?date=2026-12-05");
 //           if (res.ok) { res.data is a list of journeys } else { show res.error }
+//
+// extraHeaders: added to this one request, e.g. { "Idempotency-Key": "..." } for POST /api/v1/bookings
 export async function callApi<T>(
   method: "GET" | "POST" | "PATCH",
   path: string,
-  body?: object
+  body?: object,
+  extraHeaders?: Record<string, string>
 ): Promise<ApiResult<T>> {
   const headers: Record<string, string> = {
     Accept: "application/json", // tells Laravel to answer in JSON, never an HTML page
     "Content-Type": "application/json",
+    ...extraHeaders,
   };
 
   const token = getToken();

@@ -32,10 +32,16 @@ export default function RushPanel() {
     const requests = [];
     for (let i = 1; i <= Number(count); i++) {
       requests.push(
-        callApi<Booking>("POST", "/api/v1/bookings", {
-          journey_id: Number(journeyId),
-          passengers: [{ name: "Rush " + i, age: 30 }],
-        })
+        callApi<Booking>(
+          "POST",
+          "/api/v1/bookings",
+          {
+            journey_id: Number(journeyId),
+            passengers: [{ name: "Rush " + i, age: 30 }],
+          },
+          // each request is a different booking attempt, so each gets its own key
+          { "Idempotency-Key": crypto.randomUUID() }
+        )
       );
     }
     const all = await Promise.all(requests); // wait until every request has answered

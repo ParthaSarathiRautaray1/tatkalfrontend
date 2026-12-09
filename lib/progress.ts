@@ -27,9 +27,9 @@ export const M02_STEPS: Step[] = [
   { id: "02.2", title: "Resource-oriented routes", status: "done", note: "Cancel = POST /bookings/{pnr}/cancel (an action, so POST); new GET /bookings (my bookings)" },
   { id: "02.3", title: "Validation with Form Requests", status: "done", note: "StoreBookingRequest (1–4 passengers, age 5–120, berth preference), SearchJourneysRequest, Register/LoginRequest" },
   { id: "02.4", title: "Consistent responses (API Resources)", status: "done", note: "Every success is { data }, every error is { error: { status, code, message, fields? } }" },
-  { id: "02.5", title: "Correct status codes", status: "todo", note: "201, 404, 409, 422, 429" },
-  { id: "02.6", title: "Ownership checks (Policy)", status: "todo", note: "Only the owner can see or cancel a PNR" },
-  { id: "02.7", title: "Idempotency-Key on POST /bookings", status: "todo", note: "A retry or double-click doesn't book twice" },
+  { id: "02.5", title: "Correct status codes", status: "done", note: "201, 404, 409, 422, and 429 from per-user rate limits on booking and login" },
+  { id: "02.6", title: "Ownership checks (Policy)", status: "done", note: "Only the owner can see or cancel a PNR; anyone else gets 404" },
+  { id: "02.7", title: "Idempotency-Key on POST /bookings", status: "done", note: "Same key = same answer (replayed, header Idempotent-Replayed). Missing key 400, reused with another body 422, still running 409" },
   { id: "02.8", title: "Pagination and filtering", status: "todo", note: "Journeys and bookings" },
   { id: "02.9", title: "API contract + tests", status: "todo", note: "Feature tests per endpoint, optional OpenAPI spec" },
 ];
@@ -44,7 +44,7 @@ export const ENDPOINTS = [
   { method: "GET", path: "/api/v1/journeys/{id}/availability", auth: "token", page: "/dashboard, /book/{id}" },
   { method: "GET", path: "/api/v1/journeys/{id}/audit", auth: "token", page: "/audit" },
   { method: "GET", path: "/api/v1/bookings?page=", auth: "token", page: "/my-bookings" },
-  { method: "POST", path: "/api/v1/bookings", auth: "token", page: "/book/{id}, /rush" },
+  { method: "POST", path: "/api/v1/bookings", auth: "token + Idempotency-Key", page: "/book/{id}, /rush" },
   { method: "GET", path: "/api/v1/bookings/{pnr}", auth: "token", page: "/bookings/{pnr}" },
   { method: "POST", path: "/api/v1/bookings/{pnr}/cancel", auth: "token", page: "/bookings/{pnr}" },
 ];
