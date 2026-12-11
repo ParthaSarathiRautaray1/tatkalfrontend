@@ -7,7 +7,7 @@ import { browser } from "react-dom";
 import Card from "@/components/Card";
 import ErrorBox from "@/components/ErrorBox";
 import LoginRequired from "@/components/LoginRequired";
-import { callApi, getMyPnrs, getUser } from "@/lib/api";
+import { callApi, getMyPnrs, getUser, PageMeta } from "@/lib/api";
 import { formatDateTime, tomorrow, trainLabel } from "@/lib/format";
 import { Availability, Journey } from "@/lib/types";
 
@@ -19,34 +19,51 @@ export default function Dashboard() {
 
   const [date, setDate] = useState(tomorrow); // what is typed in the date box
   const [searchDate, setSearchDate] = useState(tomorrow); // the date we actually searched for
+  const [search, setSearch] = useState(""); // what is typed in the train box (name or number)
+  const [query, setQuery] = useState(""); // the train text we actually searched for
+  const [page, setPage] = useState(1);
   const [journeys, setJourneys] = useState<Journey[]>([]);
+  const [meta, setMeta] = useState<PageMeta | null>(null); // current_page, last_page, total
   const [seatsLeft, setSeatsLeft] = useState<Record<number, number>>({}); // journey_id -> TQ seats left
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [pnr, setPnr] = useState("");
 
-  // GET /api/v1/journeys?date=...  — runs when the page opens, and again whenever searchDate changes
+  // GET /api/v1/journeys?date=...&q=...&page=N  — runs when the page opens, and again whenever
+  // the searched date, the searched train text or the page changes (page pagination, 20 a page)
   useEffect(() => {
     if (!getUser()) {
       return;
     }
-    callApi<Journey[]>("GET", "/api/v1/journeys?date=" + searchDate).then((res) => {
+    const params = new URLSearchParams({ date: searchDate, page: String(page) });
+    if (query) params.set("q", query);
+
+    callApi<Journey[]>("GET", "/api/v1/journeys?" + params.toString()).then((res) => {
       if (res.ok) {
         setJourneys(res.data);
+        setMeta(res.meta);
         setError("");
       } else {
         setJourneys([]);
+        setMeta(null);
         setError(res.error);
       }
       setLoading(false);
     });
-  }, [searchDate]);
+  }, [searchDate, query, page]);
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setSeatsLeft({});
-    setSearchDate(date); // this triggers the useEffect above
+    setSearchDate(date); // these trigger the useEffect above
+    setQuery(search.trim());
+    setPage(1); // a new search starts on page 1
+  }
+
+  function goToPage(newPage: number) {
+    setLoading(true);
+    setPage(newPage);
   }
 
   // GET /api/v1/journeys/{id}/availability
@@ -86,6 +103,15 @@ export default function Dashboard() {
               className="rounded border border-slate-300 px-3 py-2"
             />
           </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium">Train (name or number)</label>
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="e.g. 12001 or Express 5"
+              className="rounded border border-slate-300 px-3 py-2"
+            />
+          </div>
           <button type="submit" className="rounded bg-orange-600 px-4 py-2 font-medium text-white hover:bg-orange-700">
             Search
           </button>
@@ -97,7 +123,7 @@ export default function Dashboard() {
 
         {!loading && journeys.length === 0 && !error && (
           <p className="text-slate-500">
-            No trains on this date. TatkalSeeder creates journeys for the 30 days after the day you ran it — if
+            No trains found. If you searched by train, try clearing that box. TatkalSeeder creates journeys for the 30 days after the day you ran it — if
             they are all in the past, run{" "}
             <code className="font-mono">php artisan migrate:fresh --seed --seeder=TatkalSeeder</code> again.
           </p>
@@ -142,6 +168,28 @@ export default function Dashboard() {
             </tbody>
           </table>
         )}
+
+        {!loading && meta && meta.last_page !== undefined && meta.last_page > 1 && (
+          <div className="mt-4 flex items-center gap-3 text-sm">
+            <button
+              onClick={() => goToPage(page - 1)}
+              disabled={page <= 1}
+              className="rounded border border-slate-300 px-3 py-1 hover:bg-slate-50 disabled:opacity-40"
+            >
+              ← Previous
+            </button>
+            <span className="text-slate-600">
+              Page {meta.current_page} of {meta.last_page} · {meta.total} trains
+            </span>
+            <button
+              onClick={() => goToPage(page + 1)}
+              disabled={page >= meta.last_page}
+              className="rounded border border-slate-300 px-3 py-1 hover:bg-slate-50 disabled:opacity-40"
+            >
+              Next →
+            </button>
+          </div>
+        )}
       </Card>
 
       {/* ---------- PNR lookup + my bookings ---------- */}
@@ -175,7 +223,11 @@ export default function Dashboard() {
             </ul>
           )}
           <p className="mt-3 text-xs text-slate-500">
-            Saved in this browser — the backend has no &quot;my bookings&quot; endpoint yet.
+            Saved in this browser. The full list from the server is on{" "}
+            <Link href="/my-bookings" className="text-orange-600 underline">
+              My bookings
+            </Link>
+            .
           </p>
         </Card>
       </div>

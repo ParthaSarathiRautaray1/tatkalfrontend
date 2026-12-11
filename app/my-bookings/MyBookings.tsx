@@ -15,24 +15,36 @@ export default function MyBookings() {
   const user = getUser();
 
   const [bookings, setBookings] = useState<Booking[] | null>(null); // this page's bookings
-  const [meta, setMeta] = useState<PageMeta | null>(null); // page numbers and total
+  const [meta, setMeta] = useState<PageMeta | null>(null); // next_cursor / prev_cursor
   const [error, setError] = useState("");
-  const [page, setPage] = useState(1);
+  const [status, setStatus] = useState(""); // "" = all, or CONFIRMED / CANCELLED
+  const [cursor, setCursor] = useState(""); // "" = first page (newest bookings)
 
-  // GET /api/v1/bookings?page=N — runs on open, and again whenever page changes
+  // GET /api/v1/bookings?status=...&cursor=... — runs on open, and again whenever status or cursor changes.
+  // Cursor pagination: the server hands us the cursor for the next/previous page; we never count pages.
   useEffect(() => {
     if (!getUser()) {
       return;
     }
-    callApi<Booking[]>("GET", "/api/v1/bookings?page=" + page).then((res) => {
+    const params = new URLSearchParams();
+    if (status) params.set("status", status);
+    if (cursor) params.set("cursor", cursor);
+
+    callApi<Booking[]>("GET", "/api/v1/bookings?" + params.toString()).then((res) => {
       if (res.ok) {
         setBookings(res.data);
         setMeta(res.meta);
+        setError("");
       } else {
         setError(res.error);
       }
     });
-  }, [page]);
+  }, [status, cursor]);
+
+  function changeStatus(newStatus: string) {
+    setStatus(newStatus);
+    setCursor(""); // a new filter starts again from the newest booking
+  }
 
   if (!user) {
     return <LoginRequired />;
@@ -42,12 +54,31 @@ export default function MyBookings() {
     <div>
       <h1 className="mb-6 text-3xl font-bold">My bookings</h1>
 
+      <div className="mb-4 flex gap-2 text-sm">
+        {[
+          ["", "All"],
+          ["CONFIRMED", "Confirmed"],
+          ["CANCELLED", "Cancelled"],
+        ].map(([value, label]) => (
+          <button
+            key={value}
+            onClick={() => changeStatus(value)}
+            className={
+              "rounded border px-3 py-1 " +
+              (status === value ? "border-orange-600 bg-orange-600 text-white" : "border-slate-300 hover:bg-slate-50")
+            }
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       <ErrorBox message={error} />
       {!bookings && !error && <p className="text-slate-500">Loading bookings...</p>}
-      {bookings && meta && meta.total === 0 && <p className="text-slate-500">No bookings yet.</p>}
+      {bookings && bookings.length === 0 && <p className="text-slate-500">No bookings here.</p>}
 
-      {bookings && meta && meta.total > 0 && (
-        <Card title={`${meta.total} bookings`}>
+      {bookings && meta && bookings.length > 0 && (
+        <Card title="Bookings, newest first">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b text-slate-500">
@@ -79,22 +110,20 @@ export default function MyBookings() {
 
           <div className="mt-4 flex items-center gap-3 text-sm">
             <button
-              onClick={() => setPage(page - 1)}
-              disabled={page <= 1}
+              onClick={() => setCursor(meta.prev_cursor || "")}
+              disabled={!meta.prev_cursor}
               className="rounded border border-slate-300 px-3 py-1 hover:bg-slate-50 disabled:opacity-40"
             >
               ← Newer
             </button>
-            <span className="text-slate-600">
-              Page {meta.current_page} of {meta.last_page}
-            </span>
             <button
-              onClick={() => setPage(page + 1)}
-              disabled={page >= meta.last_page}
+              onClick={() => setCursor(meta.next_cursor || "")}
+              disabled={!meta.next_cursor}
               className="rounded border border-slate-300 px-3 py-1 hover:bg-slate-50 disabled:opacity-40"
             >
               Older →
             </button>
+            <span className="text-slate-500">{meta.per_page} a page · cursor pagination (no total, by design)</span>
           </div>
         </Card>
       )}

@@ -30,8 +30,8 @@ export const M02_STEPS: Step[] = [
   { id: "02.5", title: "Correct status codes", status: "done", note: "201, 404, 409, 422, and 429 from per-user rate limits on booking and login" },
   { id: "02.6", title: "Ownership checks (Policy)", status: "done", note: "Only the owner can see or cancel a PNR; anyone else gets 404" },
   { id: "02.7", title: "Idempotency-Key on POST /bookings", status: "done", note: "Same key = same answer (replayed, header Idempotent-Replayed). Missing key 400, reused with another body 422, still running 409" },
-  { id: "02.8", title: "Pagination and filtering", status: "todo", note: "Journeys and bookings" },
-  { id: "02.9", title: "API contract + tests", status: "todo", note: "Feature tests per endpoint, optional OpenAPI spec" },
+  { id: "02.8", title: "Pagination and filtering", status: "done", note: "Journeys: page pagination + train_no / q filters. My bookings: cursor pagination + status / journey_id filters. per_page 1–50 (default 20)" },
+  { id: "02.9", title: "API contract + tests", status: "done", note: "API.md in the backend repo + ApiContractTest (exact JSON shapes, one error shape, login on every protected endpoint). 72 tests" },
 ];
 
 // Endpoints in routes/api.php right now, and which page uses each one.
@@ -40,10 +40,10 @@ export const ENDPOINTS = [
   { method: "POST", path: "/api/v1/register", auth: "public", page: "/register" },
   { method: "POST", path: "/api/v1/login", auth: "public", page: "/login" },
   { method: "POST", path: "/api/v1/logout", auth: "token", page: "navbar" },
-  { method: "GET", path: "/api/v1/journeys?date=", auth: "token", page: "/dashboard" },
+  { method: "GET", path: "/api/v1/journeys?date=&train_no=&q=&page=&per_page=", auth: "token", page: "/dashboard" },
   { method: "GET", path: "/api/v1/journeys/{id}/availability", auth: "token", page: "/dashboard, /book/{id}" },
   { method: "GET", path: "/api/v1/journeys/{id}/audit", auth: "token", page: "/audit" },
-  { method: "GET", path: "/api/v1/bookings?page=", auth: "token", page: "/my-bookings" },
+  { method: "GET", path: "/api/v1/bookings?status=&journey_id=&cursor=&per_page=", auth: "token", page: "/my-bookings" },
   { method: "POST", path: "/api/v1/bookings", auth: "token + Idempotency-Key", page: "/book/{id}, /rush" },
   { method: "GET", path: "/api/v1/bookings/{pnr}", auth: "token", page: "/bookings/{pnr}" },
   { method: "POST", path: "/api/v1/bookings/{pnr}/cancel", auth: "token", page: "/bookings/{pnr}" },
