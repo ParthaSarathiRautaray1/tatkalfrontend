@@ -49,11 +49,16 @@ export function rememberPnr(pnr: string) {
 // Every error looks like                 { "error": { "status", "code", "message", "fields"? } }
 // callApi unwraps both, so pages just use res.data, res.meta and res.error.
 
+// Two kinds of paged list:
+//   page pagination   (GET /api/v1/journeys): current_page, last_page, total — jump to any page
+//   cursor pagination (GET /api/v1/bookings): next_cursor, prev_cursor — only next/previous, no total
 export type PageMeta = {
-  current_page: number;
-  last_page: number;
   per_page: number;
-  total: number;
+  current_page?: number;
+  last_page?: number;
+  total?: number;
+  next_cursor?: string | null;
+  prev_cursor?: string | null;
 };
 
 export type ApiError = {
